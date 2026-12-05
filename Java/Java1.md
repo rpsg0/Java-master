@@ -781,28 +781,54 @@ payment.pay(500);
 
 ### Modern Java interfaces
 
-Interfaces can contain:
+Methods supported in modern Java interfaces (`abstract`, `default`, `static`, and `private`), along with constant variables and class implementation.
 
-```java
-default
-static
-private
-```
-
-methods in addition to abstract methods.
 
 Example:
 
 ```java
-interface Vehicle {
+interface PaymentProcessor {
+    // Implicitly public static final constant
+    double MAX_LIMIT = 50000.0;
 
-    void start();
+    // 1. Abstract method (must be implemented by classes)
+    void pay(double amount);
 
-    default void stop() {
-        System.out.println("Vehicle stopped");
+    // 2. Default method (inherited automatically, optional to override)
+    default void printReceipt(double amount) {
+        logTransaction("Receipt generated for INR " + amount);
+    }
+
+    // 3. Static utility method (called via PaymentProcessor.isValidAmount(...))
+    static boolean isValidAmount(double amount) {
+        return amount > 0 && amount <= MAX_LIMIT;
+    }
+
+    // 4. Private helper method (shared internally by default methods)
+    private void logTransaction(String details) {
+        System.out.println("[LOG]: " + details);
+    }
+}
+
+class UpiPayment implements PaymentProcessor {
+    @Override
+    public void pay(double amount) {
+        if (PaymentProcessor.isValidAmount(amount)) {
+            System.out.println("Paid INR " + amount + " via UPI.");
+            printReceipt(amount);
+        }
     }
 }
 ```
+
+#### Key Breakdown
+
+- **Constants (`MAX_LIMIT`):** Variables in an interface are implicitly `public`, `static`, and `final`.
+- **Abstract Methods (`pay`):** Define the required contract that implementing classes must override.
+- **Default Methods (`printReceipt`):** Provide a default implementation (Java 8+) so existing classes don't break when new methods are added.
+- **Static Methods (`isValidAmount`):** Act as utility methods belonging strictly to the interface (Java 8+), invoked via `PaymentProcessor.isValidAmount(...)`.
+- **Private Methods (`logTransaction`):** Encapsulate shared helper logic (Java 9+) used internally by `default` methods.
+
 
 ### Why interfaces are heavily used in Spring
 
